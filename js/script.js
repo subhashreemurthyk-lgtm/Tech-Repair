@@ -115,7 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
       device: "Mainframe Omega",
       issue: "Final Sync",
       theme: "omega",
-      timeLimit: 65,
+      timeLimit: 60,
       components: [
         { id: "cpu", label: "OMEGA CPU", x: 0.50, y: 0.24, w: 0.24, h: 0.18, damaged: true, tool: "meter" },
         { id: "mem", label: "NEURAL RAM", x: 0.20, y: 0.46, w: 0.20, h: 0.18, damaged: true, tool: "duster" },
@@ -135,9 +135,10 @@ document.addEventListener("DOMContentLoaded", () => {
         { from: "psu", to: "io", connected: false },
       ],
       blockers: [
-        { x: 0.50, y: 0.50, w: 0.10, h: 0.10, orbit: true, cx: 0.50, cy: 0.50, radius: 0.26, angle: 0, speed: 1.65 },
-        { x: 0.50, y: 0.50, w: 0.10, h: 0.10, orbit: true, cx: 0.50, cy: 0.50, radius: 0.26, angle: Math.PI, speed: 1.65 },
-        { x: 0.50, y: 0.64, w: 0.26, h: 0.08, axis: "x", min: 0.20, max: 0.80, speed: 0.50, dir: -1 },
+        { x: 0.50, y: 0.50, w: 0.10, h: 0.10, orbit: true, cx: 0.50, cy: 0.50, radius: 0.26, angle: 0, speed: 1.75 },
+        { x: 0.50, y: 0.50, w: 0.10, h: 0.10, orbit: true, cx: 0.50, cy: 0.50, radius: 0.26, angle: Math.PI, speed: 1.75 },
+        { x: 0.50, y: 0.64, w: 0.26, h: 0.08, axis: "x", min: 0.20, max: 0.80, speed: 0.54, dir: -1 },
+        { x: 0.35, y: 0.50, w: 0.08, h: 0.24, axis: "y", min: 0.20, max: 0.80, speed: 0.46, dir: 1 },
       ],
     },
   ];
