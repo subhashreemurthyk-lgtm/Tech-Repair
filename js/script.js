@@ -37,14 +37,17 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       device: "Laptop Pro",
       issue: "Thermal",
+      theme: "level2",
       components: [
-        { id: "cpu", label: "CPU", x: 0.25, y: 0.34, w: 0.22, h: 0.24, damaged: true, tool: "duster" },
-        { id: "fan", label: "COOLER", x: 0.72, y: 0.34, w: 0.22, h: 0.24, damaged: true, tool: "duster" },
-        { id: "pwr", label: "POWER", x: 0.50, y: 0.74, w: 0.26, h: 0.20, damaged: true, tool: "solder" },
+        { id: "cpu", label: "CPU", x: 0.24, y: 0.30, w: 0.22, h: 0.22, damaged: true, tool: "duster" },
+        { id: "fan", label: "COOLER", x: 0.74, y: 0.30, w: 0.22, h: 0.22, damaged: true, tool: "duster" },
+        { id: "ram", label: "RAM", x: 0.24, y: 0.72, w: 0.22, h: 0.20, damaged: true, tool: "meter" },
+        { id: "pwr", label: "POWER", x: 0.74, y: 0.72, w: 0.24, h: 0.20, damaged: true, tool: "solder" },
       ],
       connections: [
         { from: "pwr", to: "cpu", connected: false },
         { from: "cpu", to: "fan", connected: false },
+        { from: "ram", to: "cpu", connected: false },
       ],
     },
     {
@@ -109,6 +112,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.machine = {
       device: template.device,
       issue: template.issue,
+      theme: template.theme || "default",
       isTutorial: Boolean(template.isTutorial),
       completed: false,
       components: template.components.map((c) => ({ ...c })),
@@ -250,7 +254,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function drawRepairBay(rect) {
-    drawPanel(rect, state.machine ? `WORKBENCH — ${state.machine.device.toUpperCase()}` : "MAIN WORKBENCH");
+    const isL2 = state.machine && state.machine.theme === "level2";
+    const bayTitle = state.machine
+      ? isL2
+        ? `ADVANCED BENCH — ${state.machine.device.toUpperCase()}`
+        : `WORKBENCH — ${state.machine.device.toUpperCase()}`
+      : "MAIN WORKBENCH";
+    drawPanel(rect, bayTitle);
 
     const innerX = rect.x + 12;
     const innerY = rect.y + 44;
@@ -263,13 +273,13 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(innerX, innerY, innerW, innerH, 8);
-    ctx.fillStyle = "#0b1426";
+    ctx.fillStyle = isL2 ? "#181411" : "#0b1426";
     ctx.fill();
     ctx.clip();
 
     // Anti-static mat grid
-    const gridSize = 32;
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.07)";
+    const gridSize = isL2 ? 26 : 32;
+    ctx.strokeStyle = isL2 ? "rgba(245, 158, 11, 0.09)" : "rgba(56, 189, 248, 0.07)";
     ctx.lineWidth = 1;
     for (let x = innerX; x <= innerX + innerW; x += gridSize) {
       ctx.beginPath();
