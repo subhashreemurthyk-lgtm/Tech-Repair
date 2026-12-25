@@ -564,9 +564,21 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.restore();
   }
 
-  function hitTestBlocker(x, y) {
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function circleRectOverlap(cx, cy, r, rect) {
+    const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return dx * dx + dy * dy <= r * r;
+  }
+
+  function hitTestBlocker(x, y, radius = 0) {
     for (const b of state.layout.blockerRects) {
-      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+      if (radius > 0 ? circleRectOverlap(x, y, radius, b) : x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
         return true;
       }
     }
@@ -773,6 +785,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const clickedNode = hitTestNode(x, y);
     if (clickedNode && state.machine) {
+      if (hitTestBlocker(x, y, 6)) {
+        setStatus("COLLISION! WAIT FOR HAZARD TO PASS", "#ef4444");
+        return;
+      }
       const comp = state.machine.components.find((c) => c.id === clickedNode);
       if (comp && comp.damaged) {
         const needed = getToolById(comp.tool);
@@ -786,6 +802,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const clickedComp = hitTestComponent(x, y);
     if (clickedComp) {
+      if (hitTestBlocker(x, y, 6)) {
+        setStatus("COLLISION! WAIT FOR HAZARD TO PASS", "#ef4444");
+        return;
+      }
       if (!clickedComp.damaged) {
         setStatus(`${clickedComp.label} OK — DRAG ITS NODE TO CONNECT`, "#34d399");
         return;
