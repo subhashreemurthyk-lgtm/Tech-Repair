@@ -163,6 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
     advanceTimer: 0,
     retryTimer: 0,
     particles: [],
+    shockwaves: [],
     pointer: { x: 0, y: 0, inside: false },
     layout: {
       toolRects: [],
@@ -248,6 +249,10 @@ document.addEventListener("DOMContentLoaded", () => {
     resultModal.hidden = false;
   }
 
+  function spawnShockwave(x, y, color = "#22c55e", maxRadius = 220) {
+    state.shockwaves.push({ x, y, radius: 12, maxRadius, color, life: 0.75, maxLife: 0.75 });
+  }
+
   function checkMachineComplete() {
     if (!state.machine || state.machine.completed || state.machine.failed) return;
     const allRepaired = state.machine.components.every((c) => !c.damaged);
@@ -261,6 +266,12 @@ document.addEventListener("DOMContentLoaded", () => {
       state.level += 1;
       const nextIndex = state.activeJobIndex + 1;
       const isFinal = nextIndex >= MACHINES.length;
+      spawnShockwave(state.width / 2, state.height / 2, isFinal ? "#facc15" : "#22c55e", isFinal ? 320 : 200);
+      spawnSparks(state.width / 2, state.height / 2, isFinal ? "#facc15" : "#38bdf8", isFinal ? 36 : 20);
+      if (isFinal) {
+        spawnSparks(state.width * 0.38, state.height * 0.45, "#a855f7", 20);
+        spawnSparks(state.width * 0.62, state.height * 0.45, "#38bdf8", 20);
+      }
       let unlockedMsg = "";
       if (!isFinal && nextIndex + 1 > state.unlockedLevel) {
         state.unlockedLevel = nextIndex + 1;
@@ -714,6 +725,19 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.restore();
     }
 
+    // Draw expanding restoration shockwave rings
+    for (const sw of state.shockwaves) {
+      const alpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Draw electrical spark particles
     for (const p of state.particles) {
       const alpha = Math.max(0, p.life / p.maxLife);
@@ -895,6 +919,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function update(dt) {
     state.elapsed += dt;
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.life -= dt;
+      const progress = 1 - Math.max(0, sw.life / sw.maxLife);
+      sw.radius = 12 + (sw.maxRadius - 12) * progress;
+      if (sw.life <= 0) state.shockwaves.splice(i, 1);
+    }
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
       p.x += p.vx * dt;
