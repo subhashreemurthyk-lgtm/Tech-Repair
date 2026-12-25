@@ -243,6 +243,8 @@ document.addEventListener("DOMContentLoaded", () => {
     state.draggingWire = null;
     state.advanceTimer = 0;
     state.retryTimer = 0;
+    state.particles = [];
+    state.shockwaves = [];
     if (resultModal) resultModal.hidden = true;
     updateHud();
     if (state.machine.isTutorial) {
@@ -1035,7 +1037,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function gameLoop(timestamp) {
     if (!state.running) return;
 
-    const dt = state.lastTime ? (timestamp - state.lastTime) / 1000 : 0;
+    const dt = state.lastTime ? Math.min(0.05, (timestamp - state.lastTime) / 1000) : 0;
     state.lastTime = timestamp;
 
     update(dt);
