@@ -87,7 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       device: "Quantum Core",
       issue: "Overload",
-      theme: "circuit",
+      theme: "cyber",
       timeLimit: 40,
       components: [
         { id: "core", label: "CORE", x: 0.50, y: 0.48, w: 0.22, h: 0.24, damaged: true, tool: "meter" },
@@ -400,12 +400,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const theme = state.machine ? state.machine.theme : "default";
     const isL2 = theme === "level2";
     const isCircuit = theme === "circuit";
+    const isCyber = theme === "cyber";
     const bayTitle = state.machine
       ? isL2
         ? `ADVANCED BENCH — ${state.machine.device.toUpperCase()}`
         : isCircuit
           ? `CIRCUIT LAB — ${state.machine.device.toUpperCase()}`
-          : `WORKBENCH — ${state.machine.device.toUpperCase()}`
+          : isCyber
+            ? `CYBER-TECH LAB — ${state.machine.device.toUpperCase()}`
+            : `WORKBENCH — ${state.machine.device.toUpperCase()}`
       : "MAIN WORKBENCH";
     drawPanel(rect, bayTitle);
 
@@ -421,17 +424,19 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(innerX, innerY, innerW, innerH, 8);
-    ctx.fillStyle = isL2 ? "#181411" : isCircuit ? "#05261e" : "#0b1426";
+    ctx.fillStyle = isL2 ? "#181411" : isCircuit ? "#05261e" : isCyber ? "#120b24" : "#0b1426";
     ctx.fill();
     ctx.clip();
 
     // Anti-static mat grid
-    const gridSize = isL2 ? 26 : isCircuit ? 24 : 32;
+    const gridSize = isL2 ? 26 : isCircuit ? 24 : isCyber ? 22 : 32;
     ctx.strokeStyle = isL2
       ? "rgba(245, 158, 11, 0.09)"
       : isCircuit
         ? "rgba(45, 212, 191, 0.14)"
-        : "rgba(56, 189, 248, 0.07)";
+        : isCyber
+          ? "rgba(168, 85, 247, 0.14)"
+          : "rgba(56, 189, 248, 0.07)";
     ctx.lineWidth = 1;
     for (let x = innerX; x <= innerX + innerW; x += gridSize) {
       ctx.beginPath();
