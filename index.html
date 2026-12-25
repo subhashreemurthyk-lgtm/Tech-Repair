@@ -27,14 +27,18 @@
       </div>
     </section>
 
-    <!-- Game Screen Placeholder -->
+    <!-- Game Screen -->
     <section id="gameScreen" class="screen game-screen" aria-label="Game Screen">
       <header class="hud">
         <div class="hud-title">TECH-<span>REPAIR</span></div>
-        <button id="backBtn" class="btn btn-small" type="button">MENU</button>
+        <div class="hud-stats">
+          <div class="stat">SCORE <span id="scoreDisplay">0</span></div>
+          <div class="stat">LEVEL <span id="levelDisplay">1</span></div>
+        </div>
+        <button id="backBtn" class="btn btn-secondary btn-small" type="button">MENU</button>
       </header>
-      <div class="workbench">
-        <p>Repair workbench coming next...</p>
+      <div class="canvas-wrapper">
+        <canvas id="gameCanvas" aria-label="Tech-Repair 2D Game Canvas"></canvas>
       </div>
     </section>
   </main>
