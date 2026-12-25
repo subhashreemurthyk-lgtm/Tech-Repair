@@ -115,7 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
       device: "Mainframe Omega",
       issue: "Final Sync",
       theme: "omega",
-      timeLimit: 55,
+      timeLimit: 65,
       components: [
         { id: "cpu", label: "OMEGA CPU", x: 0.50, y: 0.24, w: 0.24, h: 0.18, damaged: true, tool: "meter" },
         { id: "mem", label: "NEURAL RAM", x: 0.20, y: 0.46, w: 0.20, h: 0.18, damaged: true, tool: "duster" },
@@ -130,6 +130,9 @@ document.addEventListener("DOMContentLoaded", () => {
         { from: "bus", to: "cpu", connected: false },
         { from: "bus", to: "clk", connected: false },
         { from: "clk", to: "io", connected: false },
+        { from: "cpu", to: "mem", connected: false },
+        { from: "cpu", to: "clk", connected: false },
+        { from: "psu", to: "io", connected: false },
       ],
       blockers: [
         { x: 0.50, y: 0.50, w: 0.10, h: 0.10, orbit: true, cx: 0.50, cy: 0.50, radius: 0.26, angle: 0, speed: 1.65 },
