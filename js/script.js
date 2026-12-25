@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeModalBtn = document.getElementById("closeModalBtn");
   const scoreDisplay = document.getElementById("scoreDisplay");
   const levelDisplay = document.getElementById("levelDisplay");
+  const timerDisplay = document.getElementById("timerDisplay");
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
@@ -38,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
       device: "Laptop Pro",
       issue: "Thermal",
       theme: "level2",
+      timeLimit: 60,
       components: [
         { id: "cpu", label: "CPU", x: 0.24, y: 0.30, w: 0.22, h: 0.22, damaged: true, tool: "duster" },
         { id: "fan", label: "COOLER", x: 0.74, y: 0.30, w: 0.22, h: 0.22, damaged: true, tool: "duster" },
@@ -56,6 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       device: "Tablet Mini",
       issue: "Port",
+      timeLimit: 50,
       components: [
         { id: "port", label: "USB PORT", x: 0.22, y: 0.52, w: 0.22, h: 0.22, damaged: true, tool: "solder" },
         { id: "ic", label: "POWER IC", x: 0.52, y: 0.34, w: 0.22, h: 0.22, damaged: true, tool: "meter" },
@@ -90,7 +93,9 @@ document.addEventListener("DOMContentLoaded", () => {
     machine: null,
     statusText: "SELECT TOOL & CLICK DAMAGED COMPONENT",
     statusColor: "#94a3b8",
+    timeRemaining: 0,
     advanceTimer: 0,
+    retryTimer: 0,
     pointer: { x: 0, y: 0, inside: false },
     layout: {
       toolRects: [],
@@ -107,6 +112,16 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateHud() {
     if (scoreDisplay) scoreDisplay.textContent = String(state.score);
     if (levelDisplay) levelDisplay.textContent = String(state.level);
+    if (timerDisplay) {
+      if (!state.machine || state.machine.isTutorial || state.machine.timeLimit <= 0) {
+        timerDisplay.textContent = "∞";
+        timerDisplay.style.color = "#38bdf8";
+      } else {
+        const secs = Math.max(0, Math.ceil(state.timeRemaining));
+        timerDisplay.textContent = `${secs}s`;
+        timerDisplay.style.color = secs <= 8 ? "#ef4444" : secs <= 15 ? "#f59e0b" : "#38bdf8";
+      }
+    }
   }
 
   function setStatus(text, color = "#94a3b8") {
@@ -121,14 +136,18 @@ document.addEventListener("DOMContentLoaded", () => {
       device: template.device,
       issue: template.issue,
       theme: template.theme || "default",
+      timeLimit: template.timeLimit || 0,
       isTutorial: Boolean(template.isTutorial),
       completed: false,
       components: template.components.map((c) => ({ ...c })),
       connections: template.connections.map((conn) => ({ ...conn })),
       blockers: (template.blockers || []).map((b) => ({ ...b })),
     };
+    state.timeRemaining = state.machine.timeLimit;
     state.draggingWire = null;
     state.advanceTimer = 0;
+    state.retryTimer = 0;
+    updateHud();
     if (state.machine.isTutorial) {
       setStatus("TUTORIAL (NO TIMER) — FOLLOW THE BENCH GUIDE", "#38bdf8");
     } else {
@@ -143,11 +162,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (allRepaired && allConnected) {
       state.machine.completed = true;
-      state.score += 100;
+      const timeBonus = state.machine.timeLimit > 0 ? Math.round(state.timeRemaining * 5) : 0;
+      const totalAward = 100 + timeBonus;
+      state.score += totalAward;
       state.level += 1;
       updateHud();
       state.advanceTimer = 1.6;
-      setStatus(`${state.machine.device.toUpperCase()} POWERED UP! +100 PTS`, "#22c55e");
+      setStatus(
+        timeBonus > 0
+          ? `${state.machine.device.toUpperCase()} POWERED UP! +100 (+${timeBonus} TIME BONUS)`
+          : `${state.machine.device.toUpperCase()} POWERED UP! +100 PTS`,
+        "#22c55e"
+      );
     }
   }
 
@@ -601,6 +627,22 @@ document.addEventListener("DOMContentLoaded", () => {
       if (state.draggingWire && hitTestBlocker(state.pointer.x, state.pointer.y)) {
         state.draggingWire = null;
         setStatus("BLOCKED BY HAZARD! WAIT FOR CLEAR PATH", "#ef4444");
+      }
+    }
+    if (state.machine && state.machine.timeLimit > 0 && !state.machine.completed && state.retryTimer <= 0) {
+      state.timeRemaining -= dt;
+      if (state.timeRemaining <= 0) {
+        state.timeRemaining = 0;
+        state.draggingWire = null;
+        state.retryTimer = 1.8;
+        setStatus("TIME UP! RESETTING BENCH...", "#ef4444");
+      }
+      updateHud();
+    }
+    if (state.retryTimer > 0) {
+      state.retryTimer -= dt;
+      if (state.retryTimer <= 0) {
+        loadJob(state.activeJobIndex);
       }
     }
     if (state.advanceTimer > 0) {
