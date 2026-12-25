@@ -340,6 +340,41 @@ document.addEventListener("DOMContentLoaded", () => {
 
       y += cardH + 10;
     });
+
+    // Active machine repair task checklist
+    if (state.machine && y + 84 <= rect.y + rect.h) {
+      const fixedCount = state.machine.components.filter((c) => !c.damaged).length;
+      const totalParts = state.machine.components.length;
+      const wiredCount = state.machine.connections.filter((c) => c.connected).length;
+      const totalWires = state.machine.connections.length;
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(30, 58, 95, 0.9)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cardX, y + 4);
+      ctx.lineTo(cardX + cardW, y + 4);
+      ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("ACTIVE TASKS", cardX + 2, y + 14);
+
+      ctx.fillStyle = fixedCount === totalParts ? "#22c55e" : "#cbd5e1";
+      ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`PARTS: ${fixedCount}/${totalParts}`, cardX + 2, y + 34);
+
+      ctx.fillStyle = wiredCount === totalWires ? "#22c55e" : "#cbd5e1";
+      ctx.fillText(`WIRES: ${wiredCount}/${totalWires}`, cardX + 2, y + 52);
+
+      if (state.combo > 1) {
+        ctx.fillStyle = "#facc15";
+        ctx.fillText(`COMBO: x${state.combo}`, cardX + 2, y + 70);
+      }
+      ctx.restore();
+    }
   }
 
   function spawnSparks(x, y, color = "#38bdf8", count = 12) {
