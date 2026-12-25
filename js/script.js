@@ -62,17 +62,21 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     {
       device: "Tablet Mini",
-      issue: "Port",
+      issue: "Circuit",
       theme: "circuit",
-      timeLimit: 30,
+      timeLimit: 45,
       components: [
-        { id: "port", label: "USB PORT", x: 0.22, y: 0.52, w: 0.22, h: 0.22, damaged: true, tool: "solder" },
-        { id: "ic", label: "POWER IC", x: 0.52, y: 0.34, w: 0.22, h: 0.22, damaged: true, tool: "meter" },
-        { id: "bat", label: "BATTERY", x: 0.76, y: 0.68, w: 0.24, h: 0.24, damaged: true, tool: "screwdriver" },
+        { id: "port", label: "USB PORT", x: 0.18, y: 0.28, w: 0.20, h: 0.20, damaged: true, tool: "solder" },
+        { id: "ic", label: "POWER IC", x: 0.50, y: 0.26, w: 0.20, h: 0.20, damaged: true, tool: "meter" },
+        { id: "cap", label: "CAPACITOR", x: 0.82, y: 0.28, w: 0.20, h: 0.20, damaged: true, tool: "solder" },
+        { id: "reg", label: "REGULATOR", x: 0.30, y: 0.72, w: 0.22, h: 0.20, damaged: true, tool: "duster" },
+        { id: "bat", label: "BATTERY", x: 0.72, y: 0.72, w: 0.22, h: 0.20, damaged: true, tool: "screwdriver" },
       ],
       connections: [
         { from: "port", to: "ic", connected: false },
-        { from: "ic", to: "bat", connected: false },
+        { from: "ic", to: "cap", connected: false },
+        { from: "reg", to: "ic", connected: false },
+        { from: "cap", to: "bat", connected: false },
       ],
       blockers: [
         { x: 0.38, y: 0.32, w: 0.10, h: 0.26, axis: "y", min: 0.18, max: 0.80, speed: 0.44, dir: 1 },
