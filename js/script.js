@@ -103,8 +103,9 @@ document.addEventListener("DOMContentLoaded", () => {
         { from: "core", to: "sync", connected: false },
       ],
       blockers: [
-        { x: 0.34, y: 0.24, w: 0.10, h: 0.24, axis: "y", min: 0.18, max: 0.82, speed: 0.50, dir: 1 },
-        { x: 0.66, y: 0.76, w: 0.10, h: 0.24, axis: "y", min: 0.18, max: 0.82, speed: 0.52, dir: -1 },
+        { x: 0.50, y: 0.48, w: 0.11, h: 0.12, orbit: true, cx: 0.50, cy: 0.48, radius: 0.24, angle: 0, speed: 1.5 },
+        { x: 0.50, y: 0.48, w: 0.11, h: 0.12, orbit: true, cx: 0.50, cy: 0.48, radius: 0.24, angle: Math.PI, speed: 1.5 },
+        { x: 0.50, y: 0.28, w: 0.24, h: 0.08, axis: "x", min: 0.20, max: 0.80, speed: 0.48, dir: 1 },
       ],
     },
   ];
@@ -795,13 +796,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (state.machine && state.machine.blockers && !state.machine.completed) {
       for (const b of state.machine.blockers) {
-        b[b.axis] += b.speed * b.dir * dt;
-        if (b[b.axis] >= b.max) {
-          b[b.axis] = b.max;
-          b.dir = -1;
-        } else if (b[b.axis] <= b.min) {
-          b[b.axis] = b.min;
-          b.dir = 1;
+        if (b.orbit) {
+          b.angle += b.speed * dt;
+          b.x = b.cx + Math.cos(b.angle) * b.radius;
+          b.y = b.cy + Math.sin(b.angle) * b.radius;
+        } else {
+          b[b.axis] += b.speed * b.dir * dt;
+          if (b[b.axis] >= b.max) {
+            b[b.axis] = b.max;
+            b.dir = -1;
+          } else if (b[b.axis] <= b.min) {
+            b[b.axis] = b.min;
+            b.dir = 1;
+          }
         }
       }
       if (state.draggingWire && hitTestBlocker(state.pointer.x, state.pointer.y)) {
