@@ -820,6 +820,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function wireHitsBlocker(x1, y1, x2, y2) {
+    const midX = (x1 + x2) / 2;
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const p = bezierPoint(i / steps, x1, y1, midX, y1, midX, y2, x2, y2);
+      if (hitTestBlocker(p.x, p.y, 4)) {
+        return p;
+      }
+    }
+    return null;
+  }
+
   function update(dt) {
     state.elapsed += dt;
     for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -846,11 +858,19 @@ document.addEventListener("DOMContentLoaded", () => {
           }
         }
       }
-      if (state.draggingWire && hitTestBlocker(state.pointer.x, state.pointer.y)) {
-        spawnSparks(state.pointer.x, state.pointer.y, "#ef4444", 14);
-        state.draggingWire = null;
-        applyTimePenalty(3);
-        setStatus("HAZARD HIT! -3s PENALTY", "#ef4444");
+      if (state.draggingWire) {
+        const originNode = state.layout.nodeCircles.find((n) => n.id === state.draggingWire);
+        const hitPoint = originNode
+          ? wireHitsBlocker(originNode.x, originNode.y, state.pointer.x, state.pointer.y)
+          : hitTestBlocker(state.pointer.x, state.pointer.y, 4)
+            ? state.pointer
+            : null;
+        if (hitPoint) {
+          spawnSparks(hitPoint.x, hitPoint.y, "#ef4444", 14);
+          state.draggingWire = null;
+          applyTimePenalty(3);
+          setStatus("HAZARD HIT! -3s PENALTY", "#ef4444");
+        }
       }
     }
     if (state.machine && state.machine.timeLimit > 0 && !state.machine.completed && !state.machine.failed) {
