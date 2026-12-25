@@ -9,6 +9,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const scoreDisplay = document.getElementById("scoreDisplay");
   const levelDisplay = document.getElementById("levelDisplay");
   const timerDisplay = document.getElementById("timerDisplay");
+  const resultModal = document.getElementById("resultModal");
+  const resultTitle = document.getElementById("resultTitle");
+  const resultSummary = document.getElementById("resultSummary");
+  const resultActionBtn = document.getElementById("resultActionBtn");
+  const resultMenuBtn = document.getElementById("resultMenuBtn");
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
@@ -140,6 +145,7 @@ document.addEventListener("DOMContentLoaded", () => {
       timeLimit: template.timeLimit || 0,
       isTutorial: Boolean(template.isTutorial),
       completed: false,
+      failed: false,
       components: template.components.map((c) => ({ ...c })),
       connections: template.connections.map((conn) => ({ ...conn })),
       blockers: (template.blockers || []).map((b) => ({ ...b })),
@@ -148,6 +154,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.draggingWire = null;
     state.advanceTimer = 0;
     state.retryTimer = 0;
+    if (resultModal) resultModal.hidden = true;
     updateHud();
     if (state.machine.isTutorial) {
       setStatus("TUTORIAL (NO TIMER) — FOLLOW THE BENCH GUIDE", "#38bdf8");
@@ -156,8 +163,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function showResultModal(won, summary) {
+    if (!resultModal) return;
+    resultTitle.textContent = won ? "LEVEL CLEAR!" : "REPAIR FAILED";
+    resultTitle.style.color = won ? "#22c55e" : "#ef4444";
+    resultSummary.textContent = summary;
+    resultActionBtn.textContent = won ? "NEXT LEVEL" : "RETRY";
+    resultActionBtn.dataset.mode = won ? "next" : "retry";
+    resultModal.hidden = false;
+  }
+
   function checkMachineComplete() {
-    if (!state.machine || state.machine.completed) return;
+    if (!state.machine || state.machine.completed || state.machine.failed) return;
     const allRepaired = state.machine.components.every((c) => !c.damaged);
     const allConnected = state.machine.connections.every((c) => c.connected);
 
@@ -168,12 +185,17 @@ document.addEventListener("DOMContentLoaded", () => {
       state.score += totalAward;
       state.level += 1;
       updateHud();
-      state.advanceTimer = 1.6;
       setStatus(
         timeBonus > 0
           ? `${state.machine.device.toUpperCase()} POWERED UP! +100 (+${timeBonus} TIME BONUS)`
           : `${state.machine.device.toUpperCase()} POWERED UP! +100 PTS`,
         "#22c55e"
+      );
+      showResultModal(
+        true,
+        timeBonus > 0
+          ? `${state.machine.device} repaired! +100 pts (+${timeBonus} time bonus). Total score: ${state.score}`
+          : `${state.machine.device} repaired! +100 pts. Total score: ${state.score}`
       );
     }
   }
@@ -638,21 +660,16 @@ document.addEventListener("DOMContentLoaded", () => {
         setStatus("HAZARD HIT! -3s PENALTY", "#ef4444");
       }
     }
-    if (state.machine && state.machine.timeLimit > 0 && !state.machine.completed && state.retryTimer <= 0) {
+    if (state.machine && state.machine.timeLimit > 0 && !state.machine.completed && !state.machine.failed) {
       state.timeRemaining -= dt;
       if (state.timeRemaining <= 0) {
         state.timeRemaining = 0;
+        state.machine.failed = true;
         state.draggingWire = null;
-        state.retryTimer = 1.8;
-        setStatus("TIME UP! RESETTING BENCH...", "#ef4444");
+        setStatus("TIME UP! REPAIR FAILED", "#ef4444");
+        showResultModal(false, `Time ran out on ${state.machine.device}. Score: ${state.score}`);
       }
       updateHud();
-    }
-    if (state.retryTimer > 0) {
-      state.retryTimer -= dt;
-      if (state.retryTimer <= 0) {
-        loadJob(state.activeJobIndex);
-      }
     }
     if (state.advanceTimer > 0) {
       state.advanceTimer -= dt;
@@ -795,6 +812,21 @@ document.addEventListener("DOMContentLoaded", () => {
   backBtn.addEventListener("click", showMenu);
   howToBtn.addEventListener("click", openModal);
   closeModalBtn.addEventListener("click", closeModal);
+  if (resultActionBtn) {
+    resultActionBtn.addEventListener("click", () => {
+      if (resultActionBtn.dataset.mode === "next") {
+        loadJob(state.activeJobIndex + 1);
+      } else {
+        loadJob(state.activeJobIndex);
+      }
+    });
+  }
+  if (resultMenuBtn) {
+    resultMenuBtn.addEventListener("click", () => {
+      if (resultModal) resultModal.hidden = true;
+      showMenu();
+    });
+  }
 
   howToModal.addEventListener("click", (event) => {
     if (event.target === howToModal) {
