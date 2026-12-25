@@ -49,6 +49,9 @@ document.addEventListener("DOMContentLoaded", () => {
         { from: "cpu", to: "fan", connected: false },
         { from: "ram", to: "cpu", connected: false },
       ],
+      blockers: [
+        { x: 0.50, y: 0.52, w: 0.28, h: 0.10, axis: "x", min: 0.24, max: 0.76, speed: 0.24, dir: 1 },
+      ],
     },
     {
       device: "Tablet Mini",
@@ -61,6 +64,10 @@ document.addEventListener("DOMContentLoaded", () => {
       connections: [
         { from: "port", to: "ic", connected: false },
         { from: "ic", to: "bat", connected: false },
+      ],
+      blockers: [
+        { x: 0.38, y: 0.32, w: 0.10, h: 0.26, axis: "y", min: 0.20, max: 0.78, speed: 0.28, dir: 1 },
+        { x: 0.64, y: 0.68, w: 0.10, h: 0.24, axis: "y", min: 0.22, max: 0.78, speed: 0.32, dir: -1 },
       ],
     },
   ];
@@ -89,6 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
       toolRects: [],
       componentRects: [],
       nodeCircles: [],
+      blockerRects: [],
     },
   };
 
@@ -117,6 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
       completed: false,
       components: template.components.map((c) => ({ ...c })),
       connections: template.connections.map((conn) => ({ ...conn })),
+      blockers: (template.blockers || []).map((b) => ({ ...b })),
     };
     state.draggingWire = null;
     state.advanceTimer = 0;
@@ -269,6 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     state.layout.componentRects = [];
     state.layout.nodeCircles = [];
+    state.layout.blockerRects = [];
 
     ctx.save();
     ctx.beginPath();
@@ -415,6 +425,31 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.restore();
     }
 
+    // Draw moving hazard blockers / obstacles
+    for (const blocker of state.machine.blockers || []) {
+      const bw = Math.max(24, boardW * blocker.w);
+      const bh = Math.max(20, boardH * blocker.h);
+      const bx = boardX + boardW * blocker.x - bw / 2;
+      const by = boardY + boardH * blocker.y - bh / 2;
+      state.layout.blockerRects.push({ x: bx, y: by, w: bw, h: bh });
+
+      ctx.save();
+      ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fecaca";
+      ctx.font = "800 9px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("HAZARD", bx + bw / 2, by + bh / 2);
+      ctx.restore();
+    }
+
     // Tutorial step-by-step banner (no time pressure)
     if (state.machine.isTutorial && !state.machine.completed) {
       const nextDamaged = state.machine.components.find((c) => c.damaged);
@@ -529,8 +564,33 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.restore();
   }
 
+  function hitTestBlocker(x, y) {
+    for (const b of state.layout.blockerRects) {
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function update(dt) {
     state.elapsed += dt;
+    if (state.machine && state.machine.blockers && !state.machine.completed) {
+      for (const b of state.machine.blockers) {
+        b[b.axis] += b.speed * b.dir * dt;
+        if (b[b.axis] >= b.max) {
+          b[b.axis] = b.max;
+          b.dir = -1;
+        } else if (b[b.axis] <= b.min) {
+          b[b.axis] = b.min;
+          b.dir = 1;
+        }
+      }
+      if (state.draggingWire && hitTestBlocker(state.pointer.x, state.pointer.y)) {
+        state.draggingWire = null;
+        setStatus("BLOCKED BY HAZARD! WAIT FOR CLEAR PATH", "#ef4444");
+      }
+    }
     if (state.advanceTimer > 0) {
       state.advanceTimer -= dt;
       if (state.advanceTimer <= 0) {
