@@ -49,6 +49,39 @@
         <canvas id="gameCanvas" aria-label="Tech-Repair 2D Game Canvas"></canvas>
       </div>
     </section>
+    <!-- Final Victory Screen -->
+    <section id="victoryScreen" class="screen start-screen" aria-label="Victory Screen">
+      <div class="grid-bg" aria-hidden="true"></div>
+      <div class="start-content victory-content">
+        <div class="badge victory-badge">MISSION COMPLETE</div>
+        <h1 class="game-title victory-title">ALL SYSTEMS <span>RESTORED!</span></h1>
+        <p class="subtitle">Mainframe Omega is back online.</p>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <span class="summary-label">FINAL SCORE</span>
+            <strong id="finalScoreValue" class="summary-value">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">HIGH SCORE</span>
+            <strong id="highScoreValue" class="summary-value">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">LEVELS CLEARED</span>
+            <strong id="levelsClearedValue" class="summary-value">5 / 5</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">BEST COMBO</span>
+            <strong id="bestComboValue" class="summary-value">x1</strong>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="victoryRestartBtn" class="btn btn-primary" type="button">RESTART GAME</button>
+          <button id="victoryMenuBtn" class="btn btn-secondary" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- How to Play Modal -->

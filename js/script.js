@@ -1,6 +1,13 @@
 document.addEventListener("DOMContentLoaded", () => {
   const startScreen = document.getElementById("startScreen");
   const gameScreen = document.getElementById("gameScreen");
+  const victoryScreen = document.getElementById("victoryScreen");
+  const finalScoreValue = document.getElementById("finalScoreValue");
+  const highScoreValue = document.getElementById("highScoreValue");
+  const levelsClearedValue = document.getElementById("levelsClearedValue");
+  const bestComboValue = document.getElementById("bestComboValue");
+  const victoryRestartBtn = document.getElementById("victoryRestartBtn");
+  const victoryMenuBtn = document.getElementById("victoryMenuBtn");
   const playBtn = document.getElementById("playBtn");
   const backBtn = document.getElementById("backBtn");
   const howToBtn = document.getElementById("howToBtn");
@@ -163,6 +170,8 @@ document.addEventListener("DOMContentLoaded", () => {
     statusText: "SELECT TOOL & CLICK DAMAGED COMPONENT",
     statusColor: "#94a3b8",
     combo: 0,
+    bestCombo: 1,
+    highScore: Number(localStorage.getItem("techRepairHighScore")) || 0,
     timeRemaining: 0,
     advanceTimer: 0,
     retryTimer: 0,
@@ -243,7 +252,27 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function showVictoryScreen() {
+    if (!victoryScreen) return;
+    if (state.score > state.highScore) {
+      state.highScore = state.score;
+      localStorage.setItem("techRepairHighScore", String(state.highScore));
+    }
+    if (finalScoreValue) finalScoreValue.textContent = String(state.score);
+    if (highScoreValue) highScoreValue.textContent = String(state.highScore);
+    if (levelsClearedValue) levelsClearedValue.textContent = `${MACHINES.length} / ${MACHINES.length}`;
+    if (bestComboValue) bestComboValue.textContent = `x${state.bestCombo}`;
+    if (resultModal) resultModal.hidden = true;
+    stopLoop();
+    gameScreen.classList.remove("active");
+    victoryScreen.classList.add("active");
+  }
+
   function showResultModal(won, summary, isFinal = false) {
+    if (isFinal && victoryScreen) {
+      showVictoryScreen();
+      return;
+    }
     if (!resultModal) return;
     resultTitle.textContent = isFinal ? "ALL SYSTEMS RESTORED!" : won ? "LEVEL CLEAR!" : "REPAIR FAILED";
     resultTitle.style.color = isFinal ? "#a855f7" : won ? "#22c55e" : "#ef4444";
@@ -891,6 +920,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function awardComboPoints(base) {
     state.combo += 1;
+    if (state.combo > state.bestCombo) state.bestCombo = state.combo;
     const bonus = state.combo > 1 ? (state.combo - 1) * 15 : 0;
     state.score += base + bonus;
     updateHud();
@@ -1036,6 +1066,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function showGame() {
     startScreen.classList.remove("active");
+    if (victoryScreen) victoryScreen.classList.remove("active");
     gameScreen.classList.add("active");
     startLoop();
   }
@@ -1043,7 +1074,17 @@ document.addEventListener("DOMContentLoaded", () => {
   function showMenu() {
     stopLoop();
     gameScreen.classList.remove("active");
+    if (victoryScreen) victoryScreen.classList.remove("active");
     startScreen.classList.add("active");
+  }
+
+  function restartGame() {
+    state.score = 0;
+    state.level = 1;
+    state.combo = 0;
+    state.bestCombo = 1;
+    loadJob(0);
+    showGame();
   }
 
   function openModal() {
@@ -1130,6 +1171,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   playBtn.addEventListener("click", showGame);
   backBtn.addEventListener("click", showMenu);
+  if (victoryRestartBtn) victoryRestartBtn.addEventListener("click", restartGame);
+  if (victoryMenuBtn) victoryMenuBtn.addEventListener("click", showMenu);
   howToBtn.addEventListener("click", openModal);
   closeModalBtn.addEventListener("click", closeModal);
   if (resultActionBtn) {
