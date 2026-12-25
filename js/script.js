@@ -104,6 +104,7 @@ document.addEventListener("DOMContentLoaded", () => {
     machine: null,
     statusText: "SELECT TOOL & CLICK DAMAGED COMPONENT",
     statusColor: "#94a3b8",
+    combo: 0,
     timeRemaining: 0,
     advanceTimer: 0,
     retryTimer: 0,
@@ -144,17 +145,18 @@ document.addEventListener("DOMContentLoaded", () => {
   function loadJob(index) {
     state.activeJobIndex = index % MACHINES.length;
     const template = MACHINES[state.activeJobIndex];
+    const speedScale = 1 + Math.max(0, Math.floor((state.level - 1) / MACHINES.length)) * 0.2;
     state.machine = {
       device: template.device,
       issue: template.issue,
       theme: template.theme || "default",
-      timeLimit: template.timeLimit || 0,
+      timeLimit: template.timeLimit ? Math.max(18, Math.round(template.timeLimit / speedScale)) : 0,
       isTutorial: Boolean(template.isTutorial),
       completed: false,
       failed: false,
       components: template.components.map((c) => ({ ...c })),
       connections: template.connections.map((conn) => ({ ...conn })),
-      blockers: (template.blockers || []).map((b) => ({ ...b })),
+      blockers: (template.blockers || []).map((b) => ({ ...b, speed: b.speed * speedScale })),
     };
     state.timeRemaining = state.machine.timeLimit;
     state.draggingWire = null;
@@ -721,7 +723,20 @@ document.addEventListener("DOMContentLoaded", () => {
     return false;
   }
 
+  function awardComboPoints(base) {
+    state.combo += 1;
+    const bonus = state.combo > 1 ? (state.combo - 1) * 15 : 0;
+    state.score += base + bonus;
+    updateHud();
+    return { total: base + bonus, bonus };
+  }
+
+  function resetCombo() {
+    state.combo = 0;
+  }
+
   function applyTimePenalty(seconds) {
+    resetCombo();
     if (state.machine && state.machine.timeLimit > 0 && !state.machine.completed) {
       state.timeRemaining = Math.max(0, state.timeRemaining - seconds);
       updateHud();
@@ -903,10 +918,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     conn.connected = true;
-    state.score += 75;
+    const { total, bonus } = awardComboPoints(75);
     spawnSparks(state.pointer.x, state.pointer.y, "#38bdf8", 16);
-    updateHud();
-    setStatus(`CONNECTED ${fromComp.label} ↔ ${toComp.label}! +75 PTS`, "#22c55e");
+    setStatus(
+      bonus > 0
+        ? `CONNECTED ${fromComp.label} ↔ ${toComp.label}! +${total} (COMBO x${state.combo})`
+        : `CONNECTED ${fromComp.label} ↔ ${toComp.label}! +75 PTS`,
+      "#22c55e"
+    );
     checkMachineComplete();
   }
 
@@ -997,10 +1016,14 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (state.selectedTool === clickedComp.tool) {
         clickedComp.damaged = false;
-        state.score += 50;
+        const { total, bonus } = awardComboPoints(50);
         spawnSparks(x, y, "#22c55e", 14);
-        updateHud();
-        setStatus(`REPAIRED ${clickedComp.label}! +50 PTS`, "#22c55e");
+        setStatus(
+          bonus > 0
+            ? `REPAIRED ${clickedComp.label}! +${total} (COMBO x${state.combo})`
+            : `REPAIRED ${clickedComp.label}! +50 PTS`,
+          "#22c55e"
+        );
         checkMachineComplete();
       } else {
         const needed = getToolById(clickedComp.tool);
