@@ -208,6 +208,33 @@ kbd {
   margin-left: 0.35rem;
 }
 
+.stat-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stat-progress span {
+  color: var(--muted);
+  margin-left: 0;
+}
+
+.progress-track {
+  width: 96px;
+  height: 10px;
+  background-color: #0b1120;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0ea5e9, #22c55e);
+  transition: width 0.25s ease;
+}
+
 .canvas-wrapper {
   flex: 1;
   width: 100%;

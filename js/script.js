@@ -8,7 +8,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeModalBtn = document.getElementById("closeModalBtn");
   const scoreDisplay = document.getElementById("scoreDisplay");
   const levelDisplay = document.getElementById("levelDisplay");
+  const comboDisplay = document.getElementById("comboDisplay");
   const timerDisplay = document.getElementById("timerDisplay");
+  const progressFill = document.getElementById("progressFill");
+  const progressTrack = document.getElementById("progressTrack");
   const resultModal = document.getElementById("resultModal");
   const resultTitle = document.getElementById("resultTitle");
   const resultSummary = document.getElementById("resultSummary");
@@ -150,6 +153,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateHud() {
     if (scoreDisplay) scoreDisplay.textContent = String(state.score);
     if (levelDisplay) levelDisplay.textContent = String(state.level);
+    if (comboDisplay) {
+      comboDisplay.textContent = `x${Math.max(1, state.combo)}`;
+      comboDisplay.style.color = state.combo > 1 ? "#facc15" : "#38bdf8";
+    }
     if (timerDisplay) {
       if (!state.machine || state.machine.isTutorial || state.machine.timeLimit <= 0) {
         timerDisplay.textContent = "∞";
@@ -159,6 +166,15 @@ document.addEventListener("DOMContentLoaded", () => {
         timerDisplay.textContent = `${secs}s`;
         timerDisplay.style.color = secs <= 8 ? "#ef4444" : secs <= 15 ? "#f59e0b" : "#38bdf8";
       }
+    }
+    if (progressFill && state.machine) {
+      const total = state.machine.components.length + state.machine.connections.length;
+      const done =
+        state.machine.components.filter((c) => !c.damaged).length +
+        state.machine.connections.filter((c) => c.connected).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      progressFill.style.width = `${pct}%`;
+      if (progressTrack) progressTrack.setAttribute("aria-valuenow", String(pct));
     }
   }
 
