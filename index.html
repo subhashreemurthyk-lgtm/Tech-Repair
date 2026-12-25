@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tech-Repair | Fast &amp; Reliable Device Repair</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-container">
+      <a href="#home" class="logo">Tech<span>-Repair</span></a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">
+        &#9776;
+      </button>
+      <nav class="nav" id="navMenu">
+        <a href="#home">Home</a>
+        <a href="#services">Services</a>
+        <a href="#about">About</a>
+        <a href="#contact" class="btn btn-sm">Book a Repair</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="home" class="hero">
+      <div class="container hero-content">
+        <h1>Fast, Reliable Device Repair</h1>
+        <p>Phones, laptops, tablets, and desktops — diagnosed and repaired by certified technicians.</p>
+        <div class="hero-actions">
+          <a href="#contact" class="btn">Book a Repair</a>
+          <a href="#services" class="btn btn-outline">Our Services</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="services" class="section">
+      <div class="container">
+        <h2 class="section-title">Our Services</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>Screen Replacement</h3>
+            <p>Cracked or unresponsive displays replaced quickly with quality parts.</p>
+          </article>
+          <article class="card">
+            <h3>Battery &amp; Charging</h3>
+            <p>Restore battery life and fix damaged charging ports for all major brands.</p>
+          </article>
+          <article class="card">
+            <h3>Laptop &amp; PC Repair</h3>
+            <p>Hardware upgrades, virus removal, OS troubleshooting, and data recovery.</p>
+          </article>
+          <article class="card">
+            <h3>Diagnostics</h3>
+            <p>Comprehensive hardware and software diagnostics with transparent pricing.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title">Why Choose Tech-Repair</h2>
+        <p class="section-text">
+          We offer honest estimates, quick turnaround times, and a warranty on every repair so you can get back to what matters.
+        </p>
+      </div>
+    </section>
+
+    <section id="contact" class="section">
+      <div class="container">
+        <h2 class="section-title">Book a Repair</h2>
+        <form id="repairForm" class="repair-form" novalidate>
+          <div class="form-group">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" name="name" placeholder="Jane Doe" required />
+          </div>
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" placeholder="jane@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="device">Device Type</label>
+            <select id="device" name="device" required>
+              <option value="">Select a device</option>
+              <option value="phone">Smartphone</option>
+              <option value="tablet">Tablet</option>
+              <option value="laptop">Laptop</option>
+              <option value="desktop">Desktop PC</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="issue">Describe the Issue</label>
+            <textarea id="issue" name="issue" rows="4" placeholder="Briefly describe what's wrong..." required></textarea>
+          </div>
+          <button type="submit" class="btn">Submit Request</button>
+          <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; <span id="year"></span> Tech-Repair. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="js/script.js"></script>
+</body>
+</html>
