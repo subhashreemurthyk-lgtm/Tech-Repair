@@ -63,6 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       device: "Tablet Mini",
       issue: "Port",
+      theme: "circuit",
       timeLimit: 30,
       components: [
         { id: "port", label: "USB PORT", x: 0.22, y: 0.52, w: 0.22, h: 0.22, damaged: true, tool: "solder" },
@@ -312,11 +313,15 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function drawRepairBay(rect) {
-    const isL2 = state.machine && state.machine.theme === "level2";
+    const theme = state.machine ? state.machine.theme : "default";
+    const isL2 = theme === "level2";
+    const isCircuit = theme === "circuit";
     const bayTitle = state.machine
       ? isL2
         ? `ADVANCED BENCH — ${state.machine.device.toUpperCase()}`
-        : `WORKBENCH — ${state.machine.device.toUpperCase()}`
+        : isCircuit
+          ? `CIRCUIT LAB — ${state.machine.device.toUpperCase()}`
+          : `WORKBENCH — ${state.machine.device.toUpperCase()}`
       : "MAIN WORKBENCH";
     drawPanel(rect, bayTitle);
 
@@ -332,13 +337,17 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(innerX, innerY, innerW, innerH, 8);
-    ctx.fillStyle = isL2 ? "#181411" : "#0b1426";
+    ctx.fillStyle = isL2 ? "#181411" : isCircuit ? "#05261e" : "#0b1426";
     ctx.fill();
     ctx.clip();
 
     // Anti-static mat grid
-    const gridSize = isL2 ? 26 : 32;
-    ctx.strokeStyle = isL2 ? "rgba(245, 158, 11, 0.09)" : "rgba(56, 189, 248, 0.07)";
+    const gridSize = isL2 ? 26 : isCircuit ? 24 : 32;
+    ctx.strokeStyle = isL2
+      ? "rgba(245, 158, 11, 0.09)"
+      : isCircuit
+        ? "rgba(45, 212, 191, 0.14)"
+        : "rgba(56, 189, 248, 0.07)";
     ctx.lineWidth = 1;
     for (let x = innerX; x <= innerX + innerW; x += gridSize) {
       ctx.beginPath();
