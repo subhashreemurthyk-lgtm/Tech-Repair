@@ -107,6 +107,7 @@ document.addEventListener("DOMContentLoaded", () => {
     timeRemaining: 0,
     advanceTimer: 0,
     retryTimer: 0,
+    particles: [],
     pointer: { x: 0, y: 0, inside: false },
     layout: {
       toolRects: [],
@@ -302,7 +303,36 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function drawWire(x1, y1, x2, y2, color, dashed = false) {
+  function spawnSparks(x, y, color = "#38bdf8", count = 12) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 55 + Math.random() * 95;
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.45 + Math.random() * 0.2,
+        maxLife: 0.65,
+        color,
+      });
+    }
+  }
+
+  function bezierPoint(t, x1, y1, cx1, cy1, cx2, cy2, x2, y2) {
+    const u = 1 - t;
+    const tt = t * t;
+    const uu = u * u;
+    const uuu = uu * u;
+    const ttt = tt * t;
+    return {
+      x: uuu * x1 + 3 * uu * t * cx1 + 3 * u * tt * cx2 + ttt * x2,
+      y: uuu * y1 + 3 * uu * t * cy1 + 3 * u * tt * cy2 + ttt * y2,
+    };
+  }
+
+  function drawWire(x1, y1, x2, y2, color, dashed = false, energized = false) {
+    const midX = (x1 + x2) / 2;
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = dashed ? 2 : 3.5;
@@ -310,9 +340,21 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(x1, y1);
-    const midX = (x1 + x2) / 2;
     ctx.bezierCurveTo(midX, y1, midX, y2, x2, y2);
     ctx.stroke();
+
+    if (energized) {
+      for (let i = 0; i < 2; i++) {
+        const t = (state.elapsed * 0.9 + i * 0.5) % 1;
+        const p = bezierPoint(t, x1, y1, midX, y1, midX, y2, x2, y2);
+        ctx.fillStyle = "#e0f2fe";
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 
@@ -419,9 +461,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const to = compMap[conn.to];
       if (!from || !to) continue;
       if (conn.connected) {
-        drawWire(from.cx, from.y + from.h, to.cx, to.y + to.h, "#38bdf8", false);
+        drawWire(from.cx, from.y + from.h, to.cx, to.y + to.h, "#38bdf8", false, true);
       } else {
-        drawWire(from.cx, from.y + from.h, to.cx, to.y + to.h, "rgba(248, 113, 113, 0.55)", true);
+        drawWire(from.cx, from.y + from.h, to.cx, to.y + to.h, "rgba(248, 113, 113, 0.55)", true, false);
       }
     }
 
@@ -529,6 +571,18 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("HAZARD", bx + bw / 2, by + bh / 2);
+      ctx.restore();
+    }
+
+    // Draw electrical spark particles
+    for (const p of state.particles) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
@@ -676,6 +730,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function update(dt) {
     state.elapsed += dt;
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
     if (state.machine && state.machine.blockers && !state.machine.completed) {
       for (const b of state.machine.blockers) {
         b[b.axis] += b.speed * b.dir * dt;
@@ -688,6 +749,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
       if (state.draggingWire && hitTestBlocker(state.pointer.x, state.pointer.y)) {
+        spawnSparks(state.pointer.x, state.pointer.y, "#ef4444", 14);
         state.draggingWire = null;
         applyTimePenalty(3);
         setStatus("HAZARD HIT! -3s PENALTY", "#ef4444");
@@ -842,6 +904,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     conn.connected = true;
     state.score += 75;
+    spawnSparks(state.pointer.x, state.pointer.y, "#38bdf8", 16);
     updateHud();
     setStatus(`CONNECTED ${fromComp.label} ↔ ${toComp.label}! +75 PTS`, "#22c55e");
     checkMachineComplete();
@@ -935,6 +998,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (state.selectedTool === clickedComp.tool) {
         clickedComp.damaged = false;
         state.score += 50;
+        spawnSparks(x, y, "#22c55e", 14);
         updateHud();
         setStatus(`REPAIRED ${clickedComp.label}! +50 PTS`, "#22c55e");
         checkMachineComplete();
