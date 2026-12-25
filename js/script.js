@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
       device: "Laptop Pro",
       issue: "Thermal",
       theme: "level2",
-      timeLimit: 60,
+      timeLimit: 40,
       components: [
         { id: "cpu", label: "CPU", x: 0.24, y: 0.30, w: 0.22, h: 0.22, damaged: true, tool: "duster" },
         { id: "fan", label: "COOLER", x: 0.74, y: 0.30, w: 0.22, h: 0.22, damaged: true, tool: "duster" },
@@ -52,13 +52,13 @@ document.addEventListener("DOMContentLoaded", () => {
         { from: "ram", to: "cpu", connected: false },
       ],
       blockers: [
-        { x: 0.50, y: 0.52, w: 0.28, h: 0.10, axis: "x", min: 0.24, max: 0.76, speed: 0.24, dir: 1 },
+        { x: 0.50, y: 0.52, w: 0.28, h: 0.10, axis: "x", min: 0.20, max: 0.80, speed: 0.38, dir: 1 },
       ],
     },
     {
       device: "Tablet Mini",
       issue: "Port",
-      timeLimit: 50,
+      timeLimit: 30,
       components: [
         { id: "port", label: "USB PORT", x: 0.22, y: 0.52, w: 0.22, h: 0.22, damaged: true, tool: "solder" },
         { id: "ic", label: "POWER IC", x: 0.52, y: 0.34, w: 0.22, h: 0.22, damaged: true, tool: "meter" },
@@ -69,8 +69,9 @@ document.addEventListener("DOMContentLoaded", () => {
         { from: "ic", to: "bat", connected: false },
       ],
       blockers: [
-        { x: 0.38, y: 0.32, w: 0.10, h: 0.26, axis: "y", min: 0.20, max: 0.78, speed: 0.28, dir: 1 },
-        { x: 0.64, y: 0.68, w: 0.10, h: 0.24, axis: "y", min: 0.22, max: 0.78, speed: 0.32, dir: -1 },
+        { x: 0.38, y: 0.32, w: 0.10, h: 0.26, axis: "y", min: 0.18, max: 0.80, speed: 0.44, dir: 1 },
+        { x: 0.64, y: 0.68, w: 0.10, h: 0.24, axis: "y", min: 0.20, max: 0.80, speed: 0.48, dir: -1 },
+        { x: 0.50, y: 0.54, w: 0.22, h: 0.08, axis: "x", min: 0.24, max: 0.76, speed: 0.34, dir: 1 },
       ],
     },
   ];
@@ -611,6 +612,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return false;
   }
 
+  function applyTimePenalty(seconds) {
+    if (state.machine && state.machine.timeLimit > 0 && !state.machine.completed) {
+      state.timeRemaining = Math.max(0, state.timeRemaining - seconds);
+      updateHud();
+    }
+  }
+
   function update(dt) {
     state.elapsed += dt;
     if (state.machine && state.machine.blockers && !state.machine.completed) {
@@ -626,7 +634,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (state.draggingWire && hitTestBlocker(state.pointer.x, state.pointer.y)) {
         state.draggingWire = null;
-        setStatus("BLOCKED BY HAZARD! WAIT FOR CLEAR PATH", "#ef4444");
+        applyTimePenalty(3);
+        setStatus("HAZARD HIT! -3s PENALTY", "#ef4444");
       }
     }
     if (state.machine && state.machine.timeLimit > 0 && !state.machine.completed && state.retryTimer <= 0) {
@@ -860,7 +869,13 @@ document.addEventListener("DOMContentLoaded", () => {
         checkMachineComplete();
       } else {
         const needed = getToolById(clickedComp.tool);
-        setStatus(`WRONG TOOL! USE ${needed ? needed.label.toUpperCase() : ""}`, "#f87171");
+        applyTimePenalty(3);
+        setStatus(
+          state.machine.timeLimit > 0
+            ? `WRONG TOOL (-3s)! USE ${needed ? needed.label.toUpperCase() : ""}`
+            : `WRONG TOOL! USE ${needed ? needed.label.toUpperCase() : ""}`,
+          "#f87171"
+        );
       }
     }
   });
