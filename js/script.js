@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       device: "Phone X",
       issue: "Battery",
+      isTutorial: true,
       components: [
         { id: "cpu", label: "CPU", x: 0.24, y: 0.34, w: 0.22, h: 0.24, damaged: false, tool: "meter" },
         { id: "bat", label: "BATTERY", x: 0.72, y: 0.50, w: 0.26, h: 0.32, damaged: true, tool: "screwdriver" },
@@ -108,13 +109,18 @@ document.addEventListener("DOMContentLoaded", () => {
     state.machine = {
       device: template.device,
       issue: template.issue,
+      isTutorial: Boolean(template.isTutorial),
       completed: false,
       components: template.components.map((c) => ({ ...c })),
       connections: template.connections.map((conn) => ({ ...conn })),
     };
     state.draggingWire = null;
     state.advanceTimer = 0;
-    setStatus(`REPAIRING ${template.device.toUpperCase()} — FIX DAMAGED PARTS & WIRE NODES`, "#38bdf8");
+    if (state.machine.isTutorial) {
+      setStatus("TUTORIAL (NO TIMER) — FOLLOW THE BENCH GUIDE", "#38bdf8");
+    } else {
+      setStatus(`REPAIRING ${template.device.toUpperCase()} — FIX DAMAGED PARTS & WIRE NODES`, "#38bdf8");
+    }
   }
 
   function checkMachineComplete() {
@@ -397,6 +403,42 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
+    }
+
+    // Tutorial step-by-step banner (no time pressure)
+    if (state.machine.isTutorial && !state.machine.completed) {
+      const nextDamaged = state.machine.components.find((c) => c.damaged);
+      const nextConn = state.machine.connections.find((c) => !c.connected);
+      let hint = "";
+      if (nextDamaged) {
+        const needed = getToolById(nextDamaged.tool);
+        hint = `TUTORIAL: Select ${needed ? needed.label.toUpperCase() : "TOOL"} (${needed ? needed.key : ""}) and click ${nextDamaged.label}`;
+      } else if (nextConn) {
+        const fromC = state.machine.components.find((c) => c.id === nextConn.from);
+        const toC = state.machine.components.find((c) => c.id === nextConn.to);
+        hint = `TUTORIAL: Drag node from ${fromC ? fromC.label : nextConn.from} to ${toC ? toC.label : nextConn.to}`;
+      }
+
+      if (hint) {
+        ctx.save();
+        ctx.font = "700 12px system-ui, -apple-system, sans-serif";
+        const tw = Math.min(innerW - 24, ctx.measureText(hint).width + 28);
+        const bx = innerX + (innerW - tw) / 2;
+        const by = innerY + 12;
+        ctx.fillStyle = "rgba(14, 165, 233, 0.2)";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw, 28, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#e0f2fe";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(hint, innerX + innerW / 2, by + 14);
+        ctx.restore();
+      }
     }
 
     ctx.restore();
