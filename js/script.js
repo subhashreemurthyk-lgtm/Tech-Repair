@@ -212,13 +212,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function showResultModal(won, summary) {
+  function showResultModal(won, summary, isFinal = false) {
     if (!resultModal) return;
-    resultTitle.textContent = won ? "LEVEL CLEAR!" : "REPAIR FAILED";
-    resultTitle.style.color = won ? "#22c55e" : "#ef4444";
+    resultTitle.textContent = isFinal ? "ALL SYSTEMS RESTORED!" : won ? "LEVEL CLEAR!" : "REPAIR FAILED";
+    resultTitle.style.color = isFinal ? "#a855f7" : won ? "#22c55e" : "#ef4444";
     resultSummary.textContent = summary;
-    resultActionBtn.textContent = won ? "NEXT LEVEL" : "RETRY";
-    resultActionBtn.dataset.mode = won ? "next" : "retry";
+    resultActionBtn.textContent = isFinal ? "PLAY AGAIN" : won ? "NEXT LEVEL" : "RETRY";
+    resultActionBtn.dataset.mode = isFinal ? "restart" : won ? "next" : "retry";
     resultModal.hidden = false;
   }
 
@@ -234,24 +234,30 @@ document.addEventListener("DOMContentLoaded", () => {
       state.score += totalAward;
       state.level += 1;
       const nextIndex = state.activeJobIndex + 1;
+      const isFinal = nextIndex >= MACHINES.length;
       let unlockedMsg = "";
-      if (nextIndex < MACHINES.length && nextIndex + 1 > state.unlockedLevel) {
+      if (!isFinal && nextIndex + 1 > state.unlockedLevel) {
         state.unlockedLevel = nextIndex + 1;
         localStorage.setItem("techRepairUnlocked", String(state.unlockedLevel));
         unlockedMsg = ` Unlocked ${MACHINES[nextIndex].device}!`;
       }
       updateHud();
       setStatus(
-        timeBonus > 0
-          ? `${state.machine.device.toUpperCase()} POWERED UP! +100 (+${timeBonus} TIME BONUS)`
-          : `${state.machine.device.toUpperCase()} POWERED UP! +100 PTS`,
-        "#22c55e"
+        isFinal
+          ? `CAMPAIGN COMPLETE! FINAL SCORE: ${state.score}`
+          : timeBonus > 0
+            ? `${state.machine.device.toUpperCase()} POWERED UP! +100 (+${timeBonus} TIME BONUS)`
+            : `${state.machine.device.toUpperCase()} POWERED UP! +100 PTS`,
+        isFinal ? "#a855f7" : "#22c55e"
       );
       showResultModal(
         true,
-        timeBonus > 0
-          ? `${state.machine.device} repaired! +100 pts (+${timeBonus} time bonus).${unlockedMsg} Total score: ${state.score}`
-          : `${state.machine.device} repaired! +100 pts.${unlockedMsg} Total score: ${state.score}`
+        isFinal
+          ? `You mastered all 4 repair benches including ${state.machine.device}! Final score: ${state.score}`
+          : timeBonus > 0
+            ? `${state.machine.device} repaired! +100 pts (+${timeBonus} time bonus).${unlockedMsg} Total score: ${state.score}`
+            : `${state.machine.device} repaired! +100 pts.${unlockedMsg} Total score: ${state.score}`,
+        isFinal
       );
     }
   }
@@ -1054,7 +1060,12 @@ document.addEventListener("DOMContentLoaded", () => {
   closeModalBtn.addEventListener("click", closeModal);
   if (resultActionBtn) {
     resultActionBtn.addEventListener("click", () => {
-      if (resultActionBtn.dataset.mode === "next") {
+      if (resultActionBtn.dataset.mode === "restart") {
+        state.score = 0;
+        state.level = 1;
+        state.combo = 0;
+        loadJob(0);
+      } else if (resultActionBtn.dataset.mode === "next") {
         loadJob(state.activeJobIndex + 1);
       } else {
         loadJob(state.activeJobIndex);
