@@ -84,6 +84,29 @@ document.addEventListener("DOMContentLoaded", () => {
         { x: 0.50, y: 0.54, w: 0.22, h: 0.08, axis: "x", min: 0.24, max: 0.76, speed: 0.34, dir: 1 },
       ],
     },
+    {
+      device: "Quantum Core",
+      issue: "Overload",
+      theme: "circuit",
+      timeLimit: 40,
+      components: [
+        { id: "core", label: "CORE", x: 0.50, y: 0.48, w: 0.22, h: 0.24, damaged: true, tool: "meter" },
+        { id: "coil1", label: "COIL A", x: 0.20, y: 0.28, w: 0.20, h: 0.20, damaged: true, tool: "solder" },
+        { id: "coil2", label: "COIL B", x: 0.80, y: 0.28, w: 0.20, h: 0.20, damaged: true, tool: "duster" },
+        { id: "psu", label: "PSU", x: 0.20, y: 0.74, w: 0.20, h: 0.20, damaged: true, tool: "screwdriver" },
+        { id: "sync", label: "SYNC", x: 0.80, y: 0.74, w: 0.20, h: 0.20, damaged: true, tool: "meter" },
+      ],
+      connections: [
+        { from: "psu", to: "core", connected: false },
+        { from: "coil1", to: "core", connected: false },
+        { from: "coil2", to: "core", connected: false },
+        { from: "core", to: "sync", connected: false },
+      ],
+      blockers: [
+        { x: 0.34, y: 0.24, w: 0.10, h: 0.24, axis: "y", min: 0.18, max: 0.82, speed: 0.50, dir: 1 },
+        { x: 0.66, y: 0.76, w: 0.10, h: 0.24, axis: "y", min: 0.18, max: 0.82, speed: 0.52, dir: -1 },
+      ],
+    },
   ];
 
   const state = {
@@ -101,6 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
     hoveredNode: null,
     draggingWire: null,
     activeJobIndex: 0,
+    unlockedLevel: Math.max(1, Number(localStorage.getItem("techRepairUnlocked")) || 1),
     machine: null,
     statusText: "SELECT TOOL & CLICK DAMAGED COMPONENT",
     statusColor: "#94a3b8",
@@ -192,6 +216,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const totalAward = 100 + timeBonus;
       state.score += totalAward;
       state.level += 1;
+      const nextIndex = state.activeJobIndex + 1;
+      let unlockedMsg = "";
+      if (nextIndex < MACHINES.length && nextIndex + 1 > state.unlockedLevel) {
+        state.unlockedLevel = nextIndex + 1;
+        localStorage.setItem("techRepairUnlocked", String(state.unlockedLevel));
+        unlockedMsg = ` Unlocked ${MACHINES[nextIndex].device}!`;
+      }
       updateHud();
       setStatus(
         timeBonus > 0
@@ -202,8 +233,8 @@ document.addEventListener("DOMContentLoaded", () => {
       showResultModal(
         true,
         timeBonus > 0
-          ? `${state.machine.device} repaired! +100 pts (+${timeBonus} time bonus). Total score: ${state.score}`
-          : `${state.machine.device} repaired! +100 pts. Total score: ${state.score}`
+          ? `${state.machine.device} repaired! +100 pts (+${timeBonus} time bonus).${unlockedMsg} Total score: ${state.score}`
+          : `${state.machine.device} repaired! +100 pts.${unlockedMsg} Total score: ${state.score}`
       );
     }
   }
@@ -280,9 +311,14 @@ document.addEventListener("DOMContentLoaded", () => {
     MACHINES.forEach((ticket, idx) => {
       if (y + cardH > rect.y + rect.h - 10) return;
       const isActive = idx === state.activeJobIndex;
+      const isLocked = idx + 1 > state.unlockedLevel;
 
       ctx.save();
-      ctx.fillStyle = isActive ? "rgba(14, 165, 233, 0.16)" : "rgba(15, 23, 42, 0.7)";
+      ctx.fillStyle = isActive
+        ? "rgba(14, 165, 233, 0.16)"
+        : isLocked
+          ? "rgba(15, 23, 42, 0.4)"
+          : "rgba(15, 23, 42, 0.7)";
       ctx.strokeStyle = isActive ? "#38bdf8" : "#1e2d4a";
       ctx.lineWidth = isActive ? 1.5 : 1;
       ctx.beginPath();
@@ -290,15 +326,15 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = isActive ? "#e2e8f0" : "#94a3b8";
+      ctx.fillStyle = isActive ? "#e2e8f0" : isLocked ? "#475569" : "#94a3b8";
       ctx.font = "700 13px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText(ticket.device, cardX + 10, y + 12);
+      ctx.fillText(isLocked ? `LOCKED (LVL ${idx + 1})` : ticket.device, cardX + 10, y + 12);
 
-      ctx.fillStyle = isActive ? "#f97316" : "#64748b";
+      ctx.fillStyle = isActive ? "#f97316" : isLocked ? "#475569" : "#64748b";
       ctx.font = "600 11px system-ui, -apple-system, sans-serif";
-      ctx.fillText(`FAULT: ${ticket.issue.toUpperCase()}`, cardX + 10, y + 34);
+      ctx.fillText(isLocked ? "COMPLETE PREV" : `FAULT: ${ticket.issue.toUpperCase()}`, cardX + 10, y + 34);
       ctx.restore();
 
       y += cardH + 10;
