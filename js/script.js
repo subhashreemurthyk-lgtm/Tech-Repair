@@ -471,13 +471,33 @@ document.addEventListener("DOMContentLoaded", () => {
       // Connection terminal node at bottom edge
       const isNodeHover = state.hoveredNode === comp.id;
       const isDraggingFrom = state.draggingWire === comp.id;
+      const isMatchTarget =
+        state.draggingWire &&
+        state.draggingWire !== comp.id &&
+        state.machine.connections.some(
+          (c) =>
+            !c.connected &&
+            ((c.from === state.draggingWire && c.to === comp.id) ||
+              (c.to === state.draggingWire && c.from === comp.id))
+        );
+
+      if (isMatchTarget) {
+        ctx.strokeStyle = comp.damaged ? "rgba(249, 115, 22, 0.8)" : "#38bdf8";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, y + h, 12 + pulse * 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.fillStyle = isDraggingFrom
         ? "#facc15"
-        : comp.damaged
-          ? "#64748b"
-          : isNodeHover
-            ? "#38bdf8"
-            : "#22c55e";
+        : isMatchTarget
+          ? "#38bdf8"
+          : comp.damaged
+            ? "#64748b"
+            : isNodeHover
+              ? "#38bdf8"
+              : "#22c55e";
       ctx.strokeStyle = "#0b1120";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -805,7 +825,13 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     if (!conn) {
-      setStatus("THOSE TERMINALS DO NOT MATCH", "#f87171");
+      applyTimePenalty(3);
+      setStatus(
+        state.machine.timeLimit > 0
+          ? `MISMATCH (-3s)! ${fromComp.label} ≠ ${toComp.label}`
+          : `MISMATCH! ${fromComp.label} ≠ ${toComp.label}`,
+        "#f87171"
+      );
       return;
     }
 
