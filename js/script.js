@@ -111,6 +111,32 @@ document.addEventListener("DOMContentLoaded", () => {
         { x: 0.50, y: 0.28, w: 0.24, h: 0.08, axis: "x", min: 0.20, max: 0.80, speed: 0.48, dir: 1 },
       ],
     },
+    {
+      device: "Mainframe Omega",
+      issue: "Final Sync",
+      theme: "omega",
+      timeLimit: 55,
+      components: [
+        { id: "cpu", label: "OMEGA CPU", x: 0.50, y: 0.24, w: 0.24, h: 0.18, damaged: true, tool: "meter" },
+        { id: "mem", label: "NEURAL RAM", x: 0.20, y: 0.46, w: 0.20, h: 0.18, damaged: true, tool: "duster" },
+        { id: "bus", label: "DATA BUS", x: 0.50, y: 0.50, w: 0.20, h: 0.18, damaged: true, tool: "solder" },
+        { id: "clk", label: "SYNC CLK", x: 0.80, y: 0.46, w: 0.20, h: 0.18, damaged: true, tool: "meter" },
+        { id: "psu", label: "REACTOR", x: 0.26, y: 0.78, w: 0.22, h: 0.18, damaged: true, tool: "screwdriver" },
+        { id: "io", label: "UPLINK", x: 0.74, y: 0.78, w: 0.22, h: 0.18, damaged: true, tool: "solder" },
+      ],
+      connections: [
+        { from: "psu", to: "bus", connected: false },
+        { from: "mem", to: "bus", connected: false },
+        { from: "bus", to: "cpu", connected: false },
+        { from: "bus", to: "clk", connected: false },
+        { from: "clk", to: "io", connected: false },
+      ],
+      blockers: [
+        { x: 0.50, y: 0.50, w: 0.10, h: 0.10, orbit: true, cx: 0.50, cy: 0.50, radius: 0.26, angle: 0, speed: 1.65 },
+        { x: 0.50, y: 0.50, w: 0.10, h: 0.10, orbit: true, cx: 0.50, cy: 0.50, radius: 0.26, angle: Math.PI, speed: 1.65 },
+        { x: 0.50, y: 0.64, w: 0.26, h: 0.08, axis: "x", min: 0.20, max: 0.80, speed: 0.50, dir: -1 },
+      ],
+    },
   ];
 
   const state = {
@@ -253,7 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showResultModal(
         true,
         isFinal
-          ? `You mastered all 4 repair benches including ${state.machine.device}! Final score: ${state.score}`
+          ? `You mastered all 5 repair benches including ${state.machine.device}! Final score: ${state.score}`
           : timeBonus > 0
             ? `${state.machine.device} repaired! +100 pts (+${timeBonus} time bonus).${unlockedMsg} Total score: ${state.score}`
             : `${state.machine.device} repaired! +100 pts.${unlockedMsg} Total score: ${state.score}`,
@@ -459,6 +485,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const isL2 = theme === "level2";
     const isCircuit = theme === "circuit";
     const isCyber = theme === "cyber";
+    const isOmega = theme === "omega";
     const bayTitle = state.machine
       ? isL2
         ? `ADVANCED BENCH — ${state.machine.device.toUpperCase()}`
@@ -466,7 +493,9 @@ document.addEventListener("DOMContentLoaded", () => {
           ? `CIRCUIT LAB — ${state.machine.device.toUpperCase()}`
           : isCyber
             ? `CYBER-TECH LAB — ${state.machine.device.toUpperCase()}`
-            : `WORKBENCH — ${state.machine.device.toUpperCase()}`
+            : isOmega
+              ? `OMEGA RESTORATION — ${state.machine.device.toUpperCase()}`
+              : `WORKBENCH — ${state.machine.device.toUpperCase()}`
       : "MAIN WORKBENCH";
     drawPanel(rect, bayTitle);
 
@@ -482,19 +511,29 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(innerX, innerY, innerW, innerH, 8);
-    ctx.fillStyle = isL2 ? "#181411" : isCircuit ? "#05261e" : isCyber ? "#120b24" : "#0b1426";
+    ctx.fillStyle = isL2
+      ? "#181411"
+      : isCircuit
+        ? "#05261e"
+        : isCyber
+          ? "#120b24"
+          : isOmega
+            ? "#16120a"
+            : "#0b1426";
     ctx.fill();
     ctx.clip();
 
     // Anti-static mat grid
-    const gridSize = isL2 ? 26 : isCircuit ? 24 : isCyber ? 22 : 32;
+    const gridSize = isL2 ? 26 : isCircuit ? 24 : isCyber ? 22 : isOmega ? 20 : 32;
     ctx.strokeStyle = isL2
       ? "rgba(245, 158, 11, 0.09)"
       : isCircuit
         ? "rgba(45, 212, 191, 0.14)"
         : isCyber
           ? "rgba(168, 85, 247, 0.14)"
-          : "rgba(56, 189, 248, 0.07)";
+          : isOmega
+            ? "rgba(250, 204, 21, 0.14)"
+            : "rgba(56, 189, 248, 0.07)";
     ctx.lineWidth = 1;
     for (let x = innerX; x <= innerX + innerW; x += gridSize) {
       ctx.beginPath();
