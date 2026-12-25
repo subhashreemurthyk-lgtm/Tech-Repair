@@ -6,21 +6,59 @@ document.addEventListener("DOMContentLoaded", () => {
   const howToBtn = document.getElementById("howToBtn");
   const howToModal = document.getElementById("howToModal");
   const closeModalBtn = document.getElementById("closeModalBtn");
+  const scoreDisplay = document.getElementById("scoreDisplay");
+  const levelDisplay = document.getElementById("levelDisplay");
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
   const TOOLS = [
-    { id: "screwdriver", label: "Driver", color: "#38bdf8" },
-    { id: "solder", label: "Solder", color: "#f97316" },
-    { id: "meter", label: "Meter", color: "#22c55e" },
-    { id: "duster", label: "Duster", color: "#a78bfa" },
+    { id: "screwdriver", label: "Driver", key: "1", color: "#38bdf8" },
+    { id: "solder", label: "Solder", key: "2", color: "#f97316" },
+    { id: "meter", label: "Meter", key: "3", color: "#22c55e" },
+    { id: "duster", label: "Duster", key: "4", color: "#a78bfa" },
   ];
 
-  const TICKETS = [
-    { id: 1, device: "Phone X", issue: "Battery", active: true },
-    { id: 2, device: "Laptop Pro", issue: "Thermal", active: false },
-    { id: 3, device: "Tablet Mini", issue: "Port", active: false },
+  const MACHINES = [
+    {
+      device: "Phone X",
+      issue: "Battery",
+      components: [
+        { id: "cpu", label: "CPU", x: 0.24, y: 0.34, w: 0.22, h: 0.24, damaged: false, tool: "meter" },
+        { id: "bat", label: "BATTERY", x: 0.72, y: 0.50, w: 0.26, h: 0.32, damaged: true, tool: "screwdriver" },
+        { id: "port", label: "PORT", x: 0.24, y: 0.72, w: 0.22, h: 0.20, damaged: true, tool: "solder" },
+      ],
+      connections: [
+        { from: "port", to: "bat", connected: false },
+        { from: "bat", to: "cpu", connected: false },
+      ],
+    },
+    {
+      device: "Laptop Pro",
+      issue: "Thermal",
+      components: [
+        { id: "cpu", label: "CPU", x: 0.25, y: 0.34, w: 0.22, h: 0.24, damaged: true, tool: "duster" },
+        { id: "fan", label: "COOLER", x: 0.72, y: 0.34, w: 0.22, h: 0.24, damaged: true, tool: "duster" },
+        { id: "pwr", label: "POWER", x: 0.50, y: 0.74, w: 0.26, h: 0.20, damaged: true, tool: "solder" },
+      ],
+      connections: [
+        { from: "pwr", to: "cpu", connected: false },
+        { from: "cpu", to: "fan", connected: false },
+      ],
+    },
+    {
+      device: "Tablet Mini",
+      issue: "Port",
+      components: [
+        { id: "port", label: "USB PORT", x: 0.22, y: 0.52, w: 0.22, h: 0.22, damaged: true, tool: "solder" },
+        { id: "ic", label: "POWER IC", x: 0.52, y: 0.34, w: 0.22, h: 0.22, damaged: true, tool: "meter" },
+        { id: "bat", label: "BATTERY", x: 0.76, y: 0.68, w: 0.24, h: 0.24, damaged: true, tool: "screwdriver" },
+      ],
+      connections: [
+        { from: "port", to: "ic", connected: false },
+        { from: "ic", to: "bat", connected: false },
+      ],
+    },
   ];
 
   const state = {
@@ -34,9 +72,65 @@ document.addEventListener("DOMContentLoaded", () => {
     height: 0,
     selectedTool: "screwdriver",
     hoveredTool: null,
+    hoveredComponent: null,
+    hoveredNode: null,
+    draggingWire: null,
+    activeJobIndex: 0,
+    machine: null,
+    statusText: "SELECT TOOL & CLICK DAMAGED COMPONENT",
+    statusColor: "#94a3b8",
+    advanceTimer: 0,
     pointer: { x: 0, y: 0, inside: false },
-    layout: { toolRects: [] },
+    layout: {
+      toolRects: [],
+      componentRects: [],
+      nodeCircles: [],
+    },
   };
+
+  function getToolById(id) {
+    return TOOLS.find((t) => t.id === id);
+  }
+
+  function updateHud() {
+    if (scoreDisplay) scoreDisplay.textContent = String(state.score);
+    if (levelDisplay) levelDisplay.textContent = String(state.level);
+  }
+
+  function setStatus(text, color = "#94a3b8") {
+    state.statusText = text;
+    state.statusColor = color;
+  }
+
+  function loadJob(index) {
+    state.activeJobIndex = index % MACHINES.length;
+    const template = MACHINES[state.activeJobIndex];
+    state.machine = {
+      device: template.device,
+      issue: template.issue,
+      completed: false,
+      components: template.components.map((c) => ({ ...c })),
+      connections: template.connections.map((conn) => ({ ...conn })),
+    };
+    state.draggingWire = null;
+    state.advanceTimer = 0;
+    setStatus(`REPAIRING ${template.device.toUpperCase()} — FIX DAMAGED PARTS & WIRE NODES`, "#38bdf8");
+  }
+
+  function checkMachineComplete() {
+    if (!state.machine || state.machine.completed) return;
+    const allRepaired = state.machine.components.every((c) => !c.damaged);
+    const allConnected = state.machine.connections.every((c) => c.connected);
+
+    if (allRepaired && allConnected) {
+      state.machine.completed = true;
+      state.score += 100;
+      state.level += 1;
+      updateHud();
+      state.advanceTimer = 1.6;
+      setStatus(`${state.machine.device.toUpperCase()} POWERED UP! +100 PTS`, "#22c55e");
+    }
+  }
 
   function resizeCanvas() {
     const parent = canvas.parentElement;
@@ -107,41 +201,58 @@ document.addEventListener("DOMContentLoaded", () => {
     const cardH = 62;
     let y = rect.y + 46;
 
-    for (const ticket of TICKETS) {
-      if (y + cardH > rect.y + rect.h - 10) break;
+    MACHINES.forEach((ticket, idx) => {
+      if (y + cardH > rect.y + rect.h - 10) return;
+      const isActive = idx === state.activeJobIndex;
 
       ctx.save();
-      ctx.fillStyle = ticket.active ? "rgba(14, 165, 233, 0.16)" : "rgba(15, 23, 42, 0.7)";
-      ctx.strokeStyle = ticket.active ? "#38bdf8" : "#1e2d4a";
-      ctx.lineWidth = ticket.active ? 1.5 : 1;
+      ctx.fillStyle = isActive ? "rgba(14, 165, 233, 0.16)" : "rgba(15, 23, 42, 0.7)";
+      ctx.strokeStyle = isActive ? "#38bdf8" : "#1e2d4a";
+      ctx.lineWidth = isActive ? 1.5 : 1;
       ctx.beginPath();
       ctx.roundRect(cardX, y, cardW, cardH, 8);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = ticket.active ? "#e2e8f0" : "#94a3b8";
+      ctx.fillStyle = isActive ? "#e2e8f0" : "#94a3b8";
       ctx.font = "700 13px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillText(ticket.device, cardX + 10, y + 12);
 
-      ctx.fillStyle = ticket.active ? "#f97316" : "#64748b";
+      ctx.fillStyle = isActive ? "#f97316" : "#64748b";
       ctx.font = "600 11px system-ui, -apple-system, sans-serif";
       ctx.fillText(`FAULT: ${ticket.issue.toUpperCase()}`, cardX + 10, y + 34);
       ctx.restore();
 
       y += cardH + 10;
-    }
+    });
+  }
+
+  function drawWire(x1, y1, x2, y2, color, dashed = false) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = dashed ? 2 : 3.5;
+    if (dashed) ctx.setLineDash([6, 6]);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    const midX = (x1 + x2) / 2;
+    ctx.bezierCurveTo(midX, y1, midX, y2, x2, y2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawRepairBay(rect) {
-    drawPanel(rect, "MAIN WORKBENCH");
+    drawPanel(rect, state.machine ? `WORKBENCH — ${state.machine.device.toUpperCase()}` : "MAIN WORKBENCH");
 
-    // Grid inside workbench
     const innerX = rect.x + 12;
     const innerY = rect.y + 44;
     const innerW = rect.w - 24;
     const innerH = rect.h - 56;
+
+    state.layout.componentRects = [];
+    state.layout.nodeCircles = [];
 
     ctx.save();
     ctx.beginPath();
@@ -150,6 +261,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.fill();
     ctx.clip();
 
+    // Anti-static mat grid
     const gridSize = 32;
     ctx.strokeStyle = "rgba(56, 189, 248, 0.07)";
     ctx.lineWidth = 1;
@@ -166,64 +278,125 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.stroke();
     }
 
-    // Centered device outline
-    const devW = Math.min(innerW * 0.72, 420);
-    const devH = Math.min(innerH * 0.72, 260);
+    if (!state.machine) {
+      ctx.restore();
+      return;
+    }
+
+    // Centered device chassis
+    const devW = Math.min(innerW * 0.78, 480);
+    const devH = Math.min(innerH * 0.78, 300);
     const devX = innerX + (innerW - devW) / 2;
     const devY = innerY + (innerH - devH) / 2;
 
-    // Device chassis
     ctx.fillStyle = "#16243d";
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = state.machine.completed ? "#22c55e" : "#38bdf8";
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.roundRect(devX, devY, devW, devH, 16);
     ctx.fill();
     ctx.stroke();
 
-    // PCB inner board
+    // PCB board
     const boardPad = 18;
+    const boardX = devX + boardPad;
+    const boardY = devY + boardPad;
+    const boardW = devW - boardPad * 2;
+    const boardH = devH - boardPad * 2;
+
     ctx.fillStyle = "#0e3b2e";
-    ctx.strokeStyle = "#1e7a5a";
+    ctx.strokeStyle = state.machine.completed ? "#34d399" : "#1e7a5a";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(
-      devX + boardPad,
-      devY + boardPad,
-      devW - boardPad * 2,
-      devH - boardPad * 2,
-      8
-    );
+    ctx.roundRect(boardX, boardY, boardW, boardH, 8);
     ctx.fill();
     ctx.stroke();
 
-    // Placeholder component slots
-    const pulse = 0.55 + 0.45 * Math.sin(state.elapsed * 3.5);
-    const slots = [
-      { label: "CPU", x: 0.25, y: 0.35, fault: false },
-      { label: "BATTERY", x: 0.7, y: 0.5, fault: true },
-      { label: "PORT", x: 0.25, y: 0.72, fault: false },
-    ];
+    // Compute component rects & node positions
+    const compMap = {};
+    for (const comp of state.machine.components) {
+      const sw = Math.max(66, boardW * comp.w);
+      const sh = Math.max(44, boardH * comp.h);
+      const sx = boardX + boardW * comp.x - sw / 2;
+      const sy = boardY + boardH * comp.y - sh / 2;
+      const entry = { comp, x: sx, y: sy, w: sw, h: sh, cx: sx + sw / 2, cy: sy + sh / 2 };
+      compMap[comp.id] = entry;
+      state.layout.componentRects.push(entry);
+      state.layout.nodeCircles.push({ id: comp.id, x: entry.cx, y: sy + sh, r: 9 });
+    }
 
-    for (const slot of slots) {
-      const sw = Math.max(56, devW * 0.24);
-      const sh = Math.max(36, devH * 0.22);
-      const sx = devX + devW * slot.x - sw / 2;
-      const sy = devY + devH * slot.y - sh / 2;
+    // Draw required connection traces (dashed if disconnected, glowing solid if connected)
+    for (const conn of state.machine.connections) {
+      const from = compMap[conn.from];
+      const to = compMap[conn.to];
+      if (!from || !to) continue;
+      if (conn.connected) {
+        drawWire(from.cx, from.y + from.h, to.cx, to.y + to.h, "#38bdf8", false);
+      } else {
+        drawWire(from.cx, from.y + from.h, to.cx, to.y + to.h, "rgba(248, 113, 113, 0.55)", true);
+      }
+    }
 
-      ctx.fillStyle = slot.fault ? `rgba(249, 115, 22, ${0.22 * pulse})` : "rgba(15, 23, 42, 0.75)";
-      ctx.strokeStyle = slot.fault ? "#f97316" : "#34d399";
-      ctx.lineWidth = 1.5;
+    // Draw live dragged wire
+    if (state.draggingWire) {
+      const origin = compMap[state.draggingWire];
+      if (origin) {
+        drawWire(origin.cx, origin.y + origin.h, state.pointer.x, state.pointer.y, "#facc15", false);
+      }
+    }
+
+    // Draw components
+    const pulse = 0.55 + 0.45 * Math.sin(state.elapsed * 4);
+    for (const item of state.layout.componentRects) {
+      const { comp, x, y, w, h, cx, cy } = item;
+      const toolInfo = getToolById(comp.tool);
+      const isHovered = state.hoveredComponent === comp.id;
+
+      ctx.save();
+      if (comp.damaged) {
+        ctx.fillStyle = `rgba(249, 115, 22, ${0.18 + 0.14 * pulse})`;
+        ctx.strokeStyle = isHovered ? "#fde047" : "#f97316";
+      } else {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.strokeStyle = isHovered ? "#7dd3fc" : "#34d399";
+      }
+      ctx.lineWidth = isHovered ? 2.5 : 1.75;
       ctx.beginPath();
-      ctx.roundRect(sx, sy, sw, sh, 6);
+      ctx.roundRect(x, y, w, h, 8);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = slot.fault ? "#fdba74" : "#a7f3d0";
-      ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+      // Label
+      ctx.fillStyle = comp.damaged ? "#fed7aa" : "#a7f3d0";
+      ctx.font = "700 12px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(slot.label, sx + sw / 2, sy + sh / 2);
+      ctx.fillText(comp.label, cx, comp.damaged ? cy - 8 : cy);
+
+      // Required tool badge for damaged components
+      if (comp.damaged && toolInfo) {
+        ctx.fillStyle = toolInfo.color;
+        ctx.font = "700 10px system-ui, -apple-system, sans-serif";
+        ctx.fillText(`FIX: ${toolInfo.label.toUpperCase()}`, cx, cy + 10);
+      }
+
+      // Connection terminal node at bottom edge
+      const isNodeHover = state.hoveredNode === comp.id;
+      const isDraggingFrom = state.draggingWire === comp.id;
+      ctx.fillStyle = isDraggingFrom
+        ? "#facc15"
+        : comp.damaged
+          ? "#64748b"
+          : isNodeHover
+            ? "#38bdf8"
+            : "#22c55e";
+      ctx.strokeStyle = "#0b1120";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, y + h, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();
@@ -257,7 +430,6 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fill();
       ctx.stroke();
 
-      // Tool color indicator dot
       ctx.fillStyle = tool.color;
       ctx.beginPath();
       ctx.arc(btnX + 18, y + btnH / 2, 6, 0, Math.PI * 2);
@@ -268,6 +440,11 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(tool.label, btnX + 34, y + btnH / 2);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "700 11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(tool.key, btnX + btnW - 10, y + btnH / 2);
       ctx.restore();
 
       state.layout.toolRects.push({ id: tool.id, x: btnX, y, w: btnW, h: btnH });
@@ -277,30 +454,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function drawStatusBar(rect) {
     drawPanel(rect, null);
-    const activeTool = TOOLS.find((t) => t.id === state.selectedTool);
+    const activeTool = getToolById(state.selectedTool);
 
     ctx.save();
     ctx.font = "600 13px system-ui, -apple-system, sans-serif";
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
     ctx.fillStyle = "#94a3b8";
-    ctx.fillText("ACTIVE TOOL:", rect.x + 16, rect.y + rect.h / 2);
+    ctx.fillText("TOOL:", rect.x + 16, rect.y + rect.h / 2);
 
     ctx.fillStyle = activeTool ? activeTool.color : "#38bdf8";
     ctx.fillText(
       activeTool ? activeTool.label.toUpperCase() : "NONE",
-      rect.x + 114,
+      rect.x + 62,
       rect.y + rect.h / 2
     );
 
     ctx.textAlign = "right";
-    ctx.fillStyle = "#64748b";
-    ctx.fillText("STATUS: WORKSHOP READY", rect.x + rect.w - 16, rect.y + rect.h / 2);
+    ctx.fillStyle = state.statusColor;
+    ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+    ctx.fillText(state.statusText, rect.x + rect.w - 16, rect.y + rect.h / 2);
     ctx.restore();
   }
 
   function update(dt) {
     state.elapsed += dt;
+    if (state.advanceTimer > 0) {
+      state.advanceTimer -= dt;
+      if (state.advanceTimer <= 0) {
+        loadJob(state.activeJobIndex + 1);
+      }
+    }
   }
 
   function render() {
@@ -334,6 +518,10 @@ document.addEventListener("DOMContentLoaded", () => {
     state.running = true;
     state.lastTime = 0;
     resizeCanvas();
+    if (!state.machine) {
+      loadJob(0);
+    }
+    updateHud();
     state.rafId = window.requestAnimationFrame(gameLoop);
   }
 
@@ -374,6 +562,60 @@ document.addEventListener("DOMContentLoaded", () => {
     return null;
   }
 
+  function hitTestNode(x, y) {
+    for (const n of state.layout.nodeCircles) {
+      const dx = x - n.x;
+      const dy = y - n.y;
+      if (dx * dx + dy * dy <= (n.r + 6) * (n.r + 6)) {
+        return n.id;
+      }
+    }
+    return null;
+  }
+
+  function hitTestComponent(x, y) {
+    for (const item of state.layout.componentRects) {
+      if (x >= item.x && x <= item.x + item.w && y >= item.y && y <= item.y + item.h) {
+        return item.comp;
+      }
+    }
+    return null;
+  }
+
+  function tryConnect(fromId, toId) {
+    if (!state.machine || fromId === toId) return;
+    const fromComp = state.machine.components.find((c) => c.id === fromId);
+    const toComp = state.machine.components.find((c) => c.id === toId);
+    if (!fromComp || !toComp) return;
+
+    if (fromComp.damaged || toComp.damaged) {
+      setStatus("REPAIR BOTH COMPONENTS BEFORE CONNECTING", "#f97316");
+      return;
+    }
+
+    const conn = state.machine.connections.find(
+      (c) =>
+        (c.from === fromId && c.to === toId) ||
+        (c.from === toId && c.to === fromId)
+    );
+
+    if (!conn) {
+      setStatus("THOSE TERMINALS DO NOT MATCH", "#f87171");
+      return;
+    }
+
+    if (conn.connected) {
+      setStatus("ALREADY CONNECTED", "#94a3b8");
+      return;
+    }
+
+    conn.connected = true;
+    state.score += 75;
+    updateHud();
+    setStatus(`CONNECTED ${fromComp.label} ↔ ${toComp.label}! +75 PTS`, "#22c55e");
+    checkMachineComplete();
+  }
+
   playBtn.addEventListener("click", showGame);
   backBtn.addEventListener("click", showMenu);
   howToBtn.addEventListener("click", openModal);
@@ -393,22 +635,79 @@ document.addEventListener("DOMContentLoaded", () => {
     state.pointer.y = y;
     state.pointer.inside = true;
     state.hoveredTool = hitTestTool(x, y);
-    canvas.style.cursor = state.hoveredTool ? "pointer" : "crosshair";
+    state.hoveredNode = hitTestNode(x, y);
+    const comp = hitTestComponent(x, y);
+    state.hoveredComponent = comp ? comp.id : null;
+    canvas.style.cursor =
+      state.hoveredTool || state.hoveredNode || state.hoveredComponent
+        ? "pointer"
+        : "crosshair";
   });
 
   canvas.addEventListener("pointerdown", (event) => {
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
+    state.pointer.x = x;
+    state.pointer.y = y;
+
     const clickedTool = hitTestTool(x, y);
     if (clickedTool) {
       state.selectedTool = clickedTool;
+      const t = getToolById(clickedTool);
+      setStatus(`SELECTED ${t ? t.label.toUpperCase() : ""}`, t ? t.color : "#38bdf8");
+      return;
     }
+
+    const clickedNode = hitTestNode(x, y);
+    if (clickedNode && state.machine) {
+      const comp = state.machine.components.find((c) => c.id === clickedNode);
+      if (comp && comp.damaged) {
+        const needed = getToolById(comp.tool);
+        setStatus(`FIX ${comp.label} FIRST WITH ${needed ? needed.label.toUpperCase() : "TOOL"}`, "#f97316");
+      } else {
+        state.draggingWire = clickedNode;
+        setStatus(`DRAG TO MATCHING TERMINAL NODE`, "#facc15");
+      }
+      return;
+    }
+
+    const clickedComp = hitTestComponent(x, y);
+    if (clickedComp) {
+      if (!clickedComp.damaged) {
+        setStatus(`${clickedComp.label} OK — DRAG ITS NODE TO CONNECT`, "#34d399");
+        return;
+      }
+      if (state.selectedTool === clickedComp.tool) {
+        clickedComp.damaged = false;
+        state.score += 50;
+        updateHud();
+        setStatus(`REPAIRED ${clickedComp.label}! +50 PTS`, "#22c55e");
+        checkMachineComplete();
+      } else {
+        const needed = getToolById(clickedComp.tool);
+        setStatus(`WRONG TOOL! USE ${needed ? needed.label.toUpperCase() : ""}`, "#f87171");
+      }
+    }
+  });
+
+  window.addEventListener("pointerup", (event) => {
+    if (!state.draggingWire) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const targetNode = hitTestNode(x, y);
+    if (targetNode) {
+      tryConnect(state.draggingWire, targetNode);
+    }
+    state.draggingWire = null;
   });
 
   canvas.addEventListener("pointerleave", () => {
     state.pointer.inside = false;
     state.hoveredTool = null;
+    state.hoveredNode = null;
+    state.hoveredComponent = null;
   });
 
   window.addEventListener("resize", () => {
@@ -422,6 +721,12 @@ document.addEventListener("DOMContentLoaded", () => {
       showGame();
     } else if (event.key === "Escape" && !howToModal.hidden) {
       closeModal();
+    } else if (state.running) {
+      const tool = TOOLS.find((t) => t.key === event.key);
+      if (tool) {
+        state.selectedTool = tool.id;
+        setStatus(`SELECTED ${tool.label.toUpperCase()}`, tool.color);
+      }
     }
   });
 });
